@@ -4,7 +4,7 @@ import hashlib
 import logging
 from pathlib import Path
 
-from . import cache, config, db, llm
+from . import cache, config, db, guard, llm
 
 log = logging.getLogger("assistant.knowledge")
 
@@ -93,7 +93,7 @@ def reindex(tenant_id: str) -> dict:
         if indexed.get(doc_id) == doc_hash:
             summary["unchanged"].append(doc_id)
             continue
-        pieces = chunk(title, content)
+        pieces = chunk(title, guard.strip_comments(content))
         vectors = llm.embed(pieces) if pieces else []
         rows += [(tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector))
                  for ordinal, (text, vector) in enumerate(zip(pieces, vectors))]

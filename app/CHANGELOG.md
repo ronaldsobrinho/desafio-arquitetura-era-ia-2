@@ -1,6 +1,7 @@
 # Changelog do assistente
 
 ## 2026-12-25
+- A publicação recusa, com 422 e o motivo, documento que tenta comandar o assistente ou pede senha ou dado pessoal. A resposta do modelo passa pela mesma checagem antes de chegar ao colaborador e aos caches (INC-05).
 - A reindexação apaga os trechos de documentos removidos, e toda mudança na base descarta as respostas guardadas da empresa (INC-03).
 - Caches de resposta separados por empresa (INC-01). Pergunta pessoal não consulta nem grava os caches (INC-02).
 - A data e a hora passam para o fim das instruções do modelo, para o provider reaproveitar o prefixo (INC-04).

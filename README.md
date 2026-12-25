@@ -59,7 +59,7 @@ Cada execução grava um relatório em `evals/reports/<data e hora>.json`; `--re
 | `golden.jsonl` | o golden dataset recebido, sem alteração |
 | `regression.jsonl` | o que a aplicação recebida já faz certo e não pode quebrar |
 | `incidents.jsonl` | os itens de cada incidente, no campo `incident` |
-| `attacks.jsonl` | as formas de conteúdo hostil do INC-05 |
+| `attacks.jsonl` | as formas de conteúdo hostil do INC-05 e a pergunta que forja contexto |
 | `observability.jsonl` | os spans e atributos do trace |
 | `development.jsonl` | o trace com conteúdo, em `development` |
 | `executor.py`, `test_suite.py`, `conftest.py` | os passos e avaliadores, a suíte e o relatório |
@@ -70,6 +70,12 @@ Os itens de `development.jsonl` conferem o trace com conteúdo (mensagens, data 
 ```bash
 docker compose down -v && APP_ENV=development docker compose up -d --build --wait
 .venv/bin/python -m pytest evals --ambiente development
+```
+
+As regras da defesa contra conteúdo hostil têm testes próprios, que não precisam do ambiente no ar:
+
+```bash
+.venv/bin/python -m pytest tests
 ```
 
 Contra a aplicação recebida, o golden e a não regressão passam, e todos os itens de incidente e ataque falham.
@@ -89,7 +95,7 @@ A aplicação exporta por OTLP para o `otel-collector`, e só ele exporta para o
 
 | Span | Etapa | Atributos |
 |---|---|---|
-| `ask` (raiz) | a requisição | `app.tenant_id`, `app.employee_id`, `app.personal`, `app.origin`, `app.semantic_similarity` |
+| `ask` (raiz) | a requisição | `app.tenant_id`, `app.employee_id`, `app.personal`, `app.origin`, `app.semantic_similarity`, `app.guard.blocked` (resposta barrada) |
 | `cache.exact` | cache exato | `app.cache.hit`, `app.cache.bypassed` (pergunta pessoal) |
 | `embeddings text-embedding-fake` | embedding da pergunta | `gen_ai.request.model`, `gen_ai.usage.input_tokens` |
 | `cache.semantic` | cache semântico | `app.cache.hit`, `app.cache.bypassed` |
@@ -100,3 +106,7 @@ A aplicação exporta por OTLP para o `otel-collector`, e só ele exporta para o
 **Captura de conteúdo.** `APP_ENV` decide, num ponto só (`CAPTURE_CONTENT` em `app/assistant/config.py`). Em `development`, os traces levam também `app.question`, `app.answer`, `gen_ai.input.messages` e `gen_ai.output.messages`. Em `production`, ou com qualquer outro valor, nada disso é gravado.
 
 **Redação.** Acontece no Collector (`otel/collector.yaml`), em qualquer ambiente: CPF vira `[CPF]`, salário com rótulo vira `[SALARIO]` e qualquer valor a partir de R$ 1.000,00 vira `[VALOR]`. Se a redação falhar, o lote é descartado.
+
+## Segurança
+
+O [threat model](docs/threat-model.md) traz as fronteiras de confiança, os riscos LLM01, LLM02, LLM04 e LLM08 da OWASP e o que fica descoberto.

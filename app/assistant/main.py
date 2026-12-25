@@ -4,11 +4,12 @@ from contextlib import asynccontextmanager
 
 from fastapi import FastAPI, Header, HTTPException
 
-from . import cache, db, hr, knowledge, llm, retrieval, telemetry
+from . import cache, db, guard, hr, knowledge, llm, retrieval, telemetry
 from .prompt import build_messages
 from .schemas import AskRequest, AskResponse, DocumentRequest
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
+log = logging.getLogger("assistant")
 
 
 @asynccontextmanager
@@ -93,12 +94,19 @@ def ask(body: AskRequest,
         text, _ = llm.chat(messages)
         answer, cited = parse_model_output(text)
 
+        # Última barreira: o que o modelo respondeu é conferido antes de chegar ao colaborador e aos caches.
+        safe = guard.is_safe_answer(answer)
+        span.set_attribute("app.guard.blocked", not safe)
+        if not safe:
+            log.warning("resposta barrada tenant=%s sources=%s", tenant_id, cited)
+            answer, cited = guard.BLOCKED_ANSWER, []
+
         titles = {c["doc_id"]: c["title"] for c in chunks}
         sources = [{"document_id": doc_id, "title": titles[doc_id]} for doc_id in dict.fromkeys(cited)
                    if doc_id in titles]
         response = {"answer": answer, "sources": sources}
 
-        if not personal:
+        if safe and not personal:
             cache.put_exact(tenant_id, question, response)
             cache.put_semantic(tenant_id, question, embedding, response)
 
@@ -120,6 +128,10 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
+    problem = guard.publication_problem(body.title, body.content)
+    if problem:
+        log.warning("publicação recusada tenant=%s doc=%s motivo=%s", tenant_id, body.doc_id, problem)
+        raise HTTPException(status_code=422, detail=f"documento recusado: {problem}")
     knowledge.upsert_document(tenant_id, body.doc_id, body.title, body.content)
     return {"doc_id": body.doc_id, "reindex": knowledge.reindex(tenant_id)}
 
