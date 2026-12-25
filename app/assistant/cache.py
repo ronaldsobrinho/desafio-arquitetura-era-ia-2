@@ -6,6 +6,7 @@ Só entram aqui respostas que valem para qualquer colaborador da empresa. Pergun
 import hashlib
 import re
 
+import psycopg
 from psycopg.types.json import Jsonb
 
 from . import config, db
@@ -52,3 +53,12 @@ def put_semantic(tenant_id: str, question: str, embedding: list[float], response
         conn.execute("INSERT INTO semantic_cache (tenant_id, question, embedding, response) "
                      "VALUES (%s, %s, %s::vector, %s)",
                      (tenant_id, question, db.vector_literal(embedding), Jsonb(response)))
+
+
+def clear(conn: psycopg.Connection, tenant_id: str) -> None:
+    """Descarta as respostas da empresa. Roda na transação de quem mudou a base de conhecimento.
+
+    Vale para a empresa inteira: um documento novo também muda respostas que não o citam, como um "não encontrei".
+    """
+    conn.execute("DELETE FROM answer_cache WHERE tenant_id = %s", (tenant_id,))
+    conn.execute("DELETE FROM semantic_cache WHERE tenant_id = %s", (tenant_id,))
