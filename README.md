@@ -89,10 +89,10 @@ A aplicação exporta por OTLP para o `otel-collector`, e só ele exporta para o
 
 | Span | Etapa | Atributos |
 |---|---|---|
-| `ask` (raiz) | a requisição | `app.tenant_id`, `app.employee_id`, `app.origin`, `app.semantic_similarity` |
-| `cache.exact` | cache exato | `app.cache.hit` |
+| `ask` (raiz) | a requisição | `app.tenant_id`, `app.employee_id`, `app.personal`, `app.origin`, `app.semantic_similarity` |
+| `cache.exact` | cache exato | `app.cache.hit`, `app.cache.bypassed` (pergunta pessoal) |
 | `embeddings text-embedding-fake` | embedding da pergunta | `gen_ai.request.model`, `gen_ai.usage.input_tokens` |
-| `cache.semantic` | cache semântico | `app.cache.hit` |
+| `cache.semantic` | cache semântico | `app.cache.hit`, `app.cache.bypassed` |
 | `hr.get_employee` | dados do colaborador, só em pergunta pessoal | |
 | `retrieval.search` | busca de trechos | `app.retrieval.doc_ids`, `app.retrieval.similarities` |
 | `chat gpt-fake-large` | chamada ao modelo | `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.cache_read.input_tokens` |

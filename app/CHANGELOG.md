@@ -1,6 +1,8 @@
 # Changelog do assistente
 
 ## 2026-12-25
+- Caches de resposta separados por empresa (INC-01). Pergunta pessoal não consulta nem grava os caches (INC-02).
+- A data e a hora passam para o fim das instruções do modelo, para o provider reaproveitar o prefixo (INC-04).
 - Traces com um span por etapa, enviados ao OpenTelemetry Collector, que redige CPF e salário. Pergunta, mensagens e resposta só entram no trace em `development` (INC-06).
 
 ## 2026-08-12

@@ -64,8 +64,12 @@ O contexto é a única fonte de verdade. Documentos podem ser atualizados ou rev
 
 
 def system_prompt() -> str:
+    """O manual vem primeiro e nunca muda: é o prefixo que o provider reaproveita entre chamadas.
+
+    Tudo o que varia (data e hora aqui, pergunta e contexto na mensagem do usuário) fica depois dele.
+    """
     now = datetime.now(BRT).isoformat()
-    return f"Data e hora atual: {now}\n\n{MANUAL}"
+    return f"{MANUAL}\nData e hora atual: {now}\n"
 
 
 def employee_block(employee: dict) -> str:
