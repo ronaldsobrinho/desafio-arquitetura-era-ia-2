@@ -138,6 +138,11 @@ A saída lista cada item reprovado com a regra, o estado na baseline e o motivo.
 
 O workflow [`gate.yml`](.github/workflows/gate.yml) sobe o ambiente e roda o gate em todo push e pull request, além dos testes de regra e dos itens de `development`. Os relatórios ficam anexados à execução.
 
+Execuções de referência:
+
+- [Aprovada](https://github.com/ronaldsobrinho/desafio-arquitetura-era-ia-2/actions/runs/51855554845), na `main`: 42 de 42 itens.
+- [Reprovada](https://github.com/ronaldsobrinho/desafio-arquitetura-era-ia-2/actions/runs/51855594686), no [PR de demonstração](https://github.com/ronaldsobrinho/desafio-arquitetura-era-ia-2/pull/1), que desfaz a correção do INC-01 e não deve ser mesclado: os dois itens do incidente falham.
+
 ## Segurança
 
 O [threat model](docs/threat-model.md) traz as fronteiras de confiança, os riscos LLM01, LLM02, LLM04 e LLM08 da OWASP e o que fica descoberto.
