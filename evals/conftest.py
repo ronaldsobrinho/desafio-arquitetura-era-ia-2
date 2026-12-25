@@ -15,6 +15,14 @@ _inicio = datetime.now(timezone.utc)
 def pytest_addoption(parser):
     parser.addoption("--relatorio", default=None,
                      help="arquivo do relatório (padrão: evals/reports/<data e hora>.json)")
+    parser.addoption("--ambiente", default="production", choices=["production", "development"],
+                     help="ambiente em que a aplicação está rodando; development roda só os itens do trace com conteúdo")
+
+
+def pytest_generate_tests(metafunc):
+    from test_suite import carregar_itens
+    ambiente = metafunc.config.getoption("--ambiente")
+    metafunc.parametrize("item", carregar_itens(ambiente), ids=lambda i: i["id"])
 
 
 @pytest.hookimpl(hookwrapper=True)

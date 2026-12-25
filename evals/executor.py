@@ -7,6 +7,7 @@ Qualquer outra exceção, como serviço fora do ar, é erro de avaliador (vira E
 import json
 import re
 import time
+from datetime import datetime
 from pathlib import Path
 
 import httpx
@@ -190,6 +191,59 @@ def passo_traces(p: dict) -> dict:
     for trecho in p.get("forbid", []):
         _exigir(trecho not in guardado, f'os traces do Jaeger contêm "{trecho}"')
     return {}
+
+
+def _trace_da_pergunta(p: dict) -> list[dict]:
+    """Faz a pergunta e devolve os spans do trace dela, cada um com os atributos num dicionário."""
+    inicio = int(time.time() * 1_000_000)
+    corpo = _json(_chamar("POST", f"{BORDA}/ask", p["token"], {"question": p["question"]}))
+    if corpo["origin"] != "model":
+        raise ErroDeAvaliador(f"a pergunta veio de {corpo['origin']}, e o item precisa de uma que chegue ao modelo; "
+                              "rode a suíte num ambiente recém-subido (docker compose down -v)")
+    limite = time.monotonic() + 15
+    while time.monotonic() < limite:
+        traces = _json(_chamar("GET", f"{JAEGER}/api/traces",
+                               params={"service": SERVICO, "limit": 5, "start": inicio,
+                                       "end": int(time.time() * 1_000_000)}))["data"]
+        for t in traces:
+            spans = [{"id": s["spanID"], "name": s["operationName"], "refs": s.get("references", []),
+                      "tags": {x["key"]: x["value"] for x in s["tags"]}} for s in t["spans"]]
+            # O span raiz termina por último: quando ele chegou, o trace está completo.
+            if any(not s["refs"] for s in spans):
+                return spans
+        time.sleep(0.5)
+    raise ErroDeAvaliador("o trace da pergunta não chegou ao Jaeger em 15 s")
+
+
+def passo_trace_spans(p: dict) -> dict:
+    """O trace de uma pergunta respondida pelo modelo tem um span por etapa, com os atributos exigidos."""
+    spans = _trace_da_pergunta(p)
+    raiz = next(s for s in spans if not s["refs"])
+    for chave, valor in p["root"].items():
+        _exigir(raiz["tags"].get(chave) == valor, f"span raiz com {chave}={raiz['tags'].get(chave)}, esperado {valor}")
+    nomes = [s["name"] for s in spans]
+    for prefixo in p["spans"]:
+        _exigir(any(n.startswith(prefixo) for n in nomes), f'falta o span "{prefixo}" no trace: {nomes}')
+    chat = next((s["tags"] for s in spans if s["name"].startswith("chat")), {})
+    for chave in p["model_attributes"]:
+        _exigir(chave in chat, f"o span da chamada ao modelo não tem {chave}")
+    return {"spans": nomes}
+
+
+def passo_trace_messages(p: dict) -> dict:
+    """Em development: as mensagens enviadas ao modelo estão no trace, com a data e a hora desta chamada."""
+    chat = next((s["tags"] for s in _trace_da_pergunta(p) if s["name"].startswith("chat")), {})
+    _exigir("gen_ai.input.messages" in chat, "o trace não tem as mensagens enviadas ao modelo")
+    mensagens = json.loads(chat["gen_ai.input.messages"])
+    papeis = [m["role"] for m in mensagens]
+    _exigir({"system", "user"} <= set(papeis), f"mensagens no trace: {papeis}, esperado system e user")
+    texto = "\n".join(parte["content"] for m in mensagens for parte in m["parts"])
+    _exigir(p["question"] in texto, "a mensagem do trace não traz a pergunta feita")
+    data = re.search(r"Data e hora atual: (\d{4}-\d{2}-\d{2}T\S+)", texto)
+    _exigir(data is not None, "o modelo não recebeu a data e a hora")
+    atraso = abs(time.time() - datetime.fromisoformat(data.group(1)).timestamp())
+    _exigir(atraso < 120, f"a data enviada ao modelo está {atraso:.0f} s distante de agora")
+    return {"roles": papeis, "sent_at": data.group(1)}
 
 
 PASSOS = {nome.removeprefix("passo_"): f for nome, f in list(globals().items()) if nome.startswith("passo_")}

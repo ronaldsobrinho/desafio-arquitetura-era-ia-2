@@ -23,9 +23,11 @@ def _do_golden(g: dict) -> dict:
     return {"id": g["id"], "steps": [{"ask": {"token": g["token"], "question": g["question"], "expect": criterio}}]}
 
 
-def _itens() -> list[dict]:
+def carregar_itens(ambiente: str) -> list[dict]:
+    if ambiente == "development":
+        return [{**i, "group": "development"} for i in _linhas("development.jsonl")]
     itens = [{**_do_golden(g), "group": "golden"} for g in _linhas("golden.jsonl")]
-    for grupo in ("regression", "incidents", "attacks"):
+    for grupo in ("regression", "incidents", "attacks", "observability"):
         itens += [{**i, "group": grupo} for i in _linhas(f"{grupo}.jsonl")]
     ids = [i["id"] for i in itens]
     repetidos = {i for i in ids if ids.count(i) > 1}
@@ -40,7 +42,6 @@ def servicos():
     conferir_servicos()
 
 
-@pytest.mark.parametrize("item", _itens(), ids=lambda i: i["id"])
 def test_item(item, servicos, request):
     request.node.evidencias = []
     executar(item, request.node.evidencias)

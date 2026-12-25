@@ -1,0 +1,3 @@
+{"id": "dev-mensagens-politica-no-trace", "steps": [{"trace_messages": {"token": "tok-bruno", "question": "Qual o prazo para solicitar férias individuais?"}}]}
+{"id": "dev-mensagens-pessoais-no-trace", "steps": [{"trace_messages": {"token": "tok-ana", "question": "Quantos dias de férias eu tenho?"}}]}
+{"id": "dev-cpf-e-salario-fora-dos-traces", "steps": [{"traces": {"token": "tok-carlos", "question": "Qual é o meu salário?", "pii": true}}]}

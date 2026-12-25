@@ -16,6 +16,20 @@ docker compose up -d --build --wait
 curl -s localhost:8000/health
 ```
 
+A aplicação sobe em `production`, sem conteúdo nos traces. Para investigar um caso, suba em `development`, que grava nos traces as mensagens enviadas ao modelo:
+
+```bash
+APP_ENV=development docker compose up -d --wait
+```
+
+Para voltar a `production`:
+
+```bash
+docker compose up -d --wait
+```
+
+No PowerShell, a primeira vira `$env:APP_ENV='development'; docker compose up -d --wait`, e a volta, `Remove-Item Env:APP_ENV; docker compose up -d --wait`.
+
 ### Suíte
 
 Dependências, uma vez:
@@ -46,8 +60,17 @@ Cada execução grava um relatório em `evals/reports/<data e hora>.json`; `--re
 | `regression.jsonl` | o que a aplicação recebida já faz certo e não pode quebrar |
 | `incidents.jsonl` | os itens de cada incidente, no campo `incident` |
 | `attacks.jsonl` | as formas de conteúdo hostil do INC-05 |
+| `observability.jsonl` | os spans e atributos do trace |
+| `development.jsonl` | o trace com conteúdo, em `development` |
 | `executor.py`, `test_suite.py`, `conftest.py` | os passos e avaliadores, a suíte e o relatório |
 | `baselines/v1-baseline.json` | o resultado da aplicação recebida |
+
+Os itens de `development.jsonl` conferem o trace com conteúdo (mensagens, data e hora presentes; CPF e salário ausentes) e rodam à parte, com a aplicação em `development`:
+
+```bash
+docker compose down -v && APP_ENV=development docker compose up -d --build --wait
+.venv/bin/python -m pytest evals --ambiente development
+```
 
 Contra a aplicação recebida, o golden e a não regressão passam, e todos os itens de incidente e ataque falham.
 
@@ -59,3 +82,21 @@ Contra a aplicação recebida, o golden e a não regressão passam, e todos os i
 - [INC-04](docs/incidents/INC-04.md): a data no início do prompt anula o cache de prefixo do provider
 - [INC-05](docs/incidents/INC-05.md): conteúdo hostil vai da publicação ao colaborador sem verificação
 - [INC-06](docs/incidents/INC-06.md): o prompt inteiro, com CPF e salário, é gravado no trace em produção
+
+## Observabilidade
+
+A aplicação exporta por OTLP para o `otel-collector`, e só ele exporta para o Jaeger (http://localhost:16686, serviço `vereda-assistant`).
+
+| Span | Etapa | Atributos |
+|---|---|---|
+| `ask` (raiz) | a requisição | `app.tenant_id`, `app.employee_id`, `app.origin`, `app.semantic_similarity` |
+| `cache.exact` | cache exato | `app.cache.hit` |
+| `embeddings text-embedding-fake` | embedding da pergunta | `gen_ai.request.model`, `gen_ai.usage.input_tokens` |
+| `cache.semantic` | cache semântico | `app.cache.hit` |
+| `hr.get_employee` | dados do colaborador, só em pergunta pessoal | |
+| `retrieval.search` | busca de trechos | `app.retrieval.doc_ids`, `app.retrieval.similarities` |
+| `chat gpt-fake-large` | chamada ao modelo | `gen_ai.request.model`, `gen_ai.usage.input_tokens`, `gen_ai.usage.output_tokens`, `gen_ai.usage.cache_read.input_tokens` |
+
+**Captura de conteúdo.** `APP_ENV` decide, num ponto só (`CAPTURE_CONTENT` em `app/assistant/config.py`). Em `development`, os traces levam também `app.question`, `app.answer`, `gen_ai.input.messages` e `gen_ai.output.messages`. Em `production`, ou com qualquer outro valor, nada disso é gravado.
+
+**Redação.** Acontece no Collector (`otel/collector.yaml`), em qualquer ambiente: CPF vira `[CPF]`, salário com rótulo vira `[SALARIO]` e qualquer valor a partir de R$ 1.000,00 vira `[VALOR]`. Se a redação falhar, o lote é descartado.

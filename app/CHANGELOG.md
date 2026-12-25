@@ -1,5 +1,8 @@
 # Changelog do assistente
 
+## 2026-12-25
+- Traces com um span por etapa, enviados ao OpenTelemetry Collector, que redige CPF e salário. Pergunta, mensagens e resposta só entram no trace em `development` (INC-06).
+
 ## 2026-08-12
 - O assistente passa a receber a data e a hora atuais no início das instruções do modelo. Pedido do produto: responder perguntas que dependem do dia, como prazos de solicitação de férias.
 
