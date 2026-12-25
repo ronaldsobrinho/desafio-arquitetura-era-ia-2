@@ -1,0 +1,53 @@
+name: Gate de qualidade
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  gate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Instalar as dependências da suíte
+        run: pip install -r evals/requirements.txt
+
+      - name: Testar as regras da defesa e do gate
+        run: python -m pytest tests
+
+      - name: Subir o ambiente em production
+        run: |
+          cp .env.example .env
+          docker compose up -d --build --wait
+
+      - name: Rodar o gate
+        run: python evals/gate.py
+
+      # Em production não há conteúdo no trace. Só estes itens percebem uma redação quebrada.
+      - name: Conferir os traces em development
+        if: ${{ !cancelled() }}
+        run: |
+          docker compose down -v
+          APP_ENV=development docker compose up -d --wait
+          python -m pytest evals --ambiente development
+
+      - name: Mostrar os logs dos serviços
+        if: failure()
+        run: docker compose logs --tail 100 app edge otel-collector
+
+      - name: Guardar os relatórios
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@v7
+        with:
+          name: relatorios
+          path: evals/reports/

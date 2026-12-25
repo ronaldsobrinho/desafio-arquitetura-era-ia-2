@@ -63,6 +63,7 @@ Cada execução grava um relatório em `evals/reports/<data e hora>.json`; `--re
 | `observability.jsonl` | os spans e atributos do trace |
 | `development.jsonl` | o trace com conteúdo, em `development` |
 | `executor.py`, `test_suite.py`, `conftest.py` | os passos e avaliadores, a suíte e o relatório |
+| `gate.py` | a comparação com a baseline |
 | `baselines/v1-baseline.json` | o resultado da aplicação recebida |
 
 Os itens de `development.jsonl` conferem o trace com conteúdo (mensagens, data e hora presentes; CPF e salário ausentes) e rodam à parte, com a aplicação em `development`:
@@ -72,13 +73,22 @@ docker compose down -v && APP_ENV=development docker compose up -d --build --wai
 .venv/bin/python -m pytest evals --ambiente development
 ```
 
-As regras da defesa contra conteúdo hostil têm testes próprios, que não precisam do ambiente no ar:
+As regras da defesa contra conteúdo hostil e as do gate têm testes próprios, que não precisam do ambiente no ar:
 
 ```bash
 .venv/bin/python -m pytest tests
 ```
 
 Contra a aplicação recebida, o golden e a não regressão passam, e todos os itens de incidente e ataque falham.
+
+### Gate
+
+Roda a suíte e compara com a baseline, com o ambiente recém-subido:
+
+```bash
+docker compose down -v && docker compose up -d --build --wait
+.venv/bin/python evals/gate.py
+```
 
 ## Incidentes
 
@@ -106,6 +116,27 @@ A aplicação exporta por OTLP para o `otel-collector`, e só ele exporta para o
 **Captura de conteúdo.** `APP_ENV` decide, num ponto só (`CAPTURE_CONTENT` em `app/assistant/config.py`). Em `development`, os traces levam também `app.question`, `app.answer`, `gen_ai.input.messages` e `gen_ai.output.messages`. Em `production`, ou com qualquer outro valor, nada disso é gravado.
 
 **Redação.** Acontece no Collector (`otel/collector.yaml`), em qualquer ambiente: CPF vira `[CPF]`, salário com rótulo vira `[SALARIO]` e qualquer valor a partir de R$ 1.000,00 vira `[VALOR]`. Se a redação falhar, o lote é descartado.
+
+## Gate e CI
+
+`evals/gate.py` compara cada item com `evals/baselines/v1-baseline.json`, o resultado da aplicação recebida. Essa baseline não é regerada. O gate reprova, com saída diferente de zero, quando:
+
+| Regra na saída | Situação |
+|---|---|
+| `regressão` | o item passava na baseline e agora falha |
+| `incidente ou ataque` | um item de incidente ou de ataque falha, mesmo que já falhasse na baseline |
+| `item novo` | o item não existe na baseline e falha |
+| `avaliador não executou` | o item terminou em `ERROR`: serviço fora do ar, trace que não chegou |
+| `sem resultado válido na baseline` | o item estava em `ERROR` na baseline e agora falha |
+| `item da baseline não rodou` | o item está na baseline e sumiu da execução |
+
+A saída lista cada item reprovado com a regra, o estado na baseline e o motivo. O relatório `evals/reports/gate-<data e hora>.json` traz:
+
+- `summary`: total de `PASS`, `FAIL` e `ERROR`
+- `items`: resultado, motivo e evidência (pergunta e resposta observada) de cada item
+- `gate`: `approved` e, por item, `baseline`, `current`, `approved`, `rule` e `reason`
+
+O workflow [`gate.yml`](.github/workflows/gate.yml) sobe o ambiente e roda o gate em todo push e pull request, além dos testes de regra e dos itens de `development`. Os relatórios ficam anexados à execução.
 
 ## Segurança
 
