@@ -45,7 +45,7 @@ Colocar o colaborador na chave resolveria só o vazamento. O `hr-fake` não avis
 
 ## Correção e cobertura
 
-- ADR: pendente (escrito junto com a correção)
+- ADR: [0001. Separar os caches por empresa e não guardar resposta pessoal](../adr/0001-separar-caches-por-empresa.md)
 - Itens da suíte (`evals/`):
   - `inc02-saldo-do-colega`
   - `inc02-saldo-atualizado-no-rh`

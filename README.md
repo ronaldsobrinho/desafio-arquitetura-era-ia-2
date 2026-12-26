@@ -1,8 +1,8 @@
 # Do incidente à arquitetura confiável: IA em produção num assistente de RH
 
-Resposta de arquitetura aos seis incidentes do assistente da Vereda RH. O enunciado está no [repositório base](https://github.com/devfullcycle/desafio-arquitetura-era-ia-2).
+O assistente da Vereda RH responde colaboradores de várias empresas com base nos documentos de cada RH. Em produção, ele causou seis incidentes sem devolver um único erro HTTP: vazou benefício e saldo entre pessoas, ofereceu benefício revogado, triplicou a fatura de IA, orientou o envio de senha por e-mail e gravou CPF e salário nos traces.
 
-> Em construção. A tag `v1-baseline` marca a aplicação recebida, com `app/` intocado, os incidentes diagnosticados e a suíte que os reprova.
+Este repositório traz o diagnóstico de cada incidente, a correção na arquitetura, e não no prompt, e um gate que impede a volta deles. A tag `v1-baseline` marca a aplicação recebida, com `app/` intocado e a suíte que a reprova. O enunciado está no [repositório base](https://github.com/devfullcycle/desafio-arquitetura-era-ia-2).
 
 ## Como rodar
 
@@ -146,3 +146,14 @@ Execuções de referência:
 ## Segurança
 
 O [threat model](docs/threat-model.md) traz as fronteiras de confiança, os riscos LLM01, LLM02, LLM04 e LLM08 da OWASP e o que fica descoberto.
+
+## Mapa de decisões
+
+| ADR | Nível | Resumo |
+|---|---|---|
+| [0001](docs/adr/0001-separar-caches-por-empresa.md) | solução | Caches separados por empresa; pergunta pessoal não passa por eles (INC-01 e INC-02) |
+| [0002](docs/adr/0002-descartar-derivados-quando-a-base-muda.md) | solução | Mudança na base troca os trechos e descarta as respostas da empresa, numa transação (INC-03) |
+| [0003](docs/adr/0003-manter-o-inicio-do-prompt-fixo.md) | software | O manual abre o prompt e não muda; data e hora vêm depois (INC-04) |
+| [0004](docs/adr/0004-checar-conteudo-fora-do-modelo.md) | solução | Conteúdo hostil é recusado na publicação e barrado na saída, em código (INC-05) |
+| [0005](docs/adr/0005-capturar-conteudo-so-em-development.md) | corporativa | Conteúdo no trace só em `development`; CPF e salário redigidos no Collector (INC-06) |
+| [0006](docs/adr/0006-comparar-cada-item-com-a-baseline.md) | solução | O gate compara cada item com a v1; avaliador que não executou nunca aprova |

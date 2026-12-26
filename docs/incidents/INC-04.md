@@ -40,6 +40,6 @@ O `app/CHANGELOG.md` confirma a data: em 2026-08-12 "o assistente passa a recebe
 
 ## Correção e cobertura
 
-- ADR: pendente (escrito junto com a correção)
+- ADR: [0003. Manter fixo o início do prompt](../adr/0003-manter-o-inicio-do-prompt-fixo.md)
 - Itens da suíte (`evals/`):
   - `inc04-prefixo-no-cache-do-provider`

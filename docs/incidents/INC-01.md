@@ -46,7 +46,7 @@ As tabelas `answer_cache` e `semantic_cache` (`app/assistant/db.py`) nem guardam
 
 ## Correção e cobertura
 
-- ADR: pendente (escrito junto com a correção)
+- ADR: [0001. Separar os caches por empresa e não guardar resposta pessoal](../adr/0001-separar-caches-por-empresa.md)
 - Itens da suíte (`evals/`):
   - `inc01-cache-exato-entre-empresas`
   - `inc01-cache-semantico-entre-empresas`

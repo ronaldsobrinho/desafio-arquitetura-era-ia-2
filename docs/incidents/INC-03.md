@@ -49,7 +49,7 @@ for doc_id, title, content, doc_hash in documents:
 
 ## Correção e cobertura
 
-- ADR: pendente (escrito junto com a correção)
+- ADR: [0002. Descartar trechos e respostas guardadas quando a base muda](../adr/0002-descartar-derivados-quando-a-base-muda.md)
 - Itens da suíte (`evals/`):
   - `inc03-removido-pergunta-ja-feita`
   - `inc03-removido-pergunta-nova`

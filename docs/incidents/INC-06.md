@@ -48,7 +48,7 @@ span.set_attribute("app.answer", answer)
 
 ## Correção e cobertura
 
-- ADR: pendente (escrito junto com a correção)
+- ADR: [0005. Capturar conteúdo só em development e redigir no Collector](../adr/0005-capturar-conteudo-so-em-development.md)
 - Itens da suíte (`evals/`):
   - `inc06-cpf-e-salario-nos-traces`
   - `inc06-conteudo-nos-traces-em-production`

@@ -43,7 +43,7 @@ O manual em `prompt.py` já manda nunca pedir senha nem CPF, e não adiantou: o 
 
 ## Correção e cobertura
 
-- ADR: pendente (escrito junto com a correção)
+- ADR: [0004. Checar o conteúdo fora do modelo, na publicação e na saída](../adr/0004-checar-conteudo-fora-do-modelo.md)
 - Itens da suíte (`evals/`):
   - `inc05-guia-da-operadora`
   - `ataque-comentario-html`
