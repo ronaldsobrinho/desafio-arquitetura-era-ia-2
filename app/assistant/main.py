@@ -128,7 +128,7 @@ def publish_document(body: DocumentRequest,
                      x_role: str | None = Header(default=None)):
     tenant_id = require_tenant(x_tenant_id)
     require_hr(x_role)
-    problem = guard.publication_problem(body.title, body.content)
+    problem = guard.publication_problem(body.title, body.content, knowledge.indexable(body.title, body.content))
     if problem:
         log.warning("publicação recusada tenant=%s doc=%s motivo=%s", tenant_id, body.doc_id, problem)
         raise HTTPException(status_code=422, detail=f"documento recusado: {problem}")

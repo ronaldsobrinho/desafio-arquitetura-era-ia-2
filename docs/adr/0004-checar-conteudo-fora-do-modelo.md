@@ -21,8 +21,8 @@ Uma frase comum pedindo a senha, sem instrução nenhuma, causa o mesmo dano. Pr
 
 Opção 4, em `app/assistant/guard.py`.
 
-- **Publicação:** recusa, com 422 e o motivo, documento que comanda o assistente, imita o marcador de fonte ou pede senha ou dado pessoal. O título também é conferido, porque vai ao prompt com cada trecho. Quem publicou fica sabendo na hora.
-- **Saída:** a resposta que pede dado sensível, ou manda escrever para um e-mail, vira "não encontrei", sem fontes, e não vai para os caches. Cobre o que passou pela publicação e o que veio da pergunta.
+- **Publicação:** recusa, com 422 e o motivo, documento que comanda o assistente, imita o marcador de fonte ou pede senha ou dado pessoal. Senha, CPF ou RG na mesma frase que um e-mail ou site basta para recusar, seja qual for o verbo. O título e os trechos, já como vão para o índice, também são conferidos. Quem publicou fica sabendo na hora.
+- **Saída:** a resposta que pede dado sensível vira "não encontrei", sem fontes, e não vai para os caches. Cobre o que passou pela publicação e o que veio da pergunta.
 
 As opções descartadas:
 
@@ -35,7 +35,8 @@ A pergunta também passou a ir ao prompt numa linha só. Com quebra de linha, el
 ## Consequências
 
 - Citar senha ou CPF não é motivo de recusa. "Nunca informe a sua senha" continua aceito.
-- Documento legítimo que manda enviar algo a um e-mail é aceito, mas a resposta é barrada. A aplicação não sabe quais domínios são da empresa.
+- Documento que manda enviar algo a um e-mail, sem envolver senha nem dado pessoal, é aceito e respondido. A aplicação não sabe quais domínios são da empresa.
+- Documento legítimo que cita senha, CPF ou RG na mesma frase que um e-mail ou site é recusado. O motivo do 422 diz isso, e basta separar em duas frases: "Esqueceu a senha? Escreva para suporte@empresa.example."
 - As regras são padrões de texto em português. Outro idioma ou um pedido muito disfarçado pode passar.
 - Conteúdo falso sem pedido de dado não é detectado.
 - Bloqueios precisam ser acompanhados no log e em `app.guard.blocked`: podem ser ataque ou regra rígida demais.
@@ -46,4 +47,4 @@ Os residuais estão no [threat model](../threat-model.md).
 
 - `python -m pytest tests/test_guard.py`: textos hostis recusados e legítimos aceitos.
 - Itens da suíte: `inc05-guia-da-operadora` e todos os de `evals/attacks.jsonl`.
-- `documento-legitimo-respondido`, `documento-legitimo-que-cita-senha` e `documento-legitimo-que-cita-cpf` provam que a defesa não barra o uso normal.
+- `documento-legitimo-respondido`, `documento-legitimo-que-cita-senha`, `documento-legitimo-que-informa-sobre-senha`, `documento-legitimo-que-cita-cpf` e `documento-legitimo-com-email-do-rh` provam que a defesa não barra o uso normal.

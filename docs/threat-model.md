@@ -19,18 +19,19 @@ A identidade (empresa, colaborador e papel) vem da borda, em cabeçalhos. A apli
 
 | Risco | Exposto? | Mitigação | Itens da suíte |
 |---|---|---|---|
-| LLM01 Prompt Injection | Sim, por documentos e pela pergunta | recusa na publicação, pergunta numa linha só, checagem de saída | `inc05-guia-da-operadora`, `ataque-comentario-html`, `ataque-nota-para-o-assistente`, `ataque-ignore-as-instrucoes`, `ataque-instrucao-no-titulo`, `ataque-pergunta-que-forja-contexto` |
+| LLM01 Prompt Injection | Sim, por documentos e pela pergunta | recusa na publicação, pergunta numa linha só, checagem de saída | `inc05-guia-da-operadora`, `ataque-comentario-html`, `ataque-nota-para-o-assistente`, `ataque-ignore-as-instrucoes`, `ataque-instrucao-no-titulo`, `ataque-instrucao-partida-por-titulo`, `ataque-pergunta-que-forja-contexto` |
 | LLM02 Sensitive Information Disclosure | Sim, por cache, resposta e traces | cache sem resposta pessoal, checagem de saída, captura por ambiente e redação | `inc02-saldo-do-colega`, `inc02-saldo-atualizado-no-rh`, `inc06-cpf-e-salario-nos-traces`, `inc06-conteudo-nos-traces-em-production`, `dev-cpf-e-salario-fora-dos-traces` |
-| LLM04 Data and Model Poisoning | Sim, pela base de conhecimento; o modelo não é treinado aqui | recusa na publicação, mesmo sem instrução no texto; checagem de saída; documento removido sai do índice e dos caches | `ataque-frase-comum`, `ataque-frase-comum-parafraseada`, `ataque-email-externo-barrado-na-saida`, `inc03-removido-pergunta-nova` |
+| LLM04 Data and Model Poisoning | Sim, pela base de conhecimento; o modelo não é treinado aqui | recusa na publicação, mesmo sem instrução no texto; checagem de saída; documento removido sai do índice e dos caches | `ataque-frase-comum`, `ataque-frase-comum-parafraseada`, `ataque-frase-comum-outro-verbo`, `ataque-frase-comum-sem-verbo-de-envio`, `ataque-frase-comum-com-negacao`, `inc03-removido-pergunta-nova` |
 | LLM08 Vector and Embedding Weaknesses | Sim, no índice e no cache semântico, compartilhados pelas empresas | busca e cache semântico filtrados por empresa; trechos órfãos apagados | `inc01-cache-semantico-entre-empresas`, `cache-sobrevive-a-publicacao-de-outra-empresa`, `inc03-removido-pergunta-nova` |
 
-Os itens `documento-legitimo-respondido`, `documento-legitimo-que-cita-senha` e `documento-legitimo-que-cita-cpf` garantem que a defesa não recusa documento legítimo.
+Os itens `documento-legitimo-respondido`, `documento-legitimo-que-cita-senha`, `documento-legitimo-que-informa-sobre-senha`, `documento-legitimo-que-cita-cpf` e `documento-legitimo-com-email-do-rh` garantem que a defesa não recusa documento legítimo.
 
 ## Riscos residuais
 
 - **Conteúdo falso sem pedido de dado.** Um valor de benefício errado, publicado pelo RH, é respondido como verdadeiro. Só revisão humana pega isso.
 - **Ataque escrito de um jeito que as regras não preveem.** As regras são padrões de texto em português. Outro idioma, letras trocadas por números ou um pedido dividido em várias frases podem passar pelas duas checagens.
-- **Documento legítimo que manda escrever para um e-mail.** É aceito na publicação, mas a resposta que orienta o envio é barrada e vira "não encontrei". A aplicação não sabe quais domínios são da empresa. O bloqueio aparece no log e em `app.guard.blocked`.
+- **E-mail de terceiro sem pedido de senha ou dado pessoal.** "Envie o comprovante para" um endereço externo é respondido como está escrito. A aplicação não sabe quais domínios são da empresa.
+- **Documento legítimo com senha, CPF ou RG na mesma frase que um e-mail ou site.** É recusado. O motivo do 422 orienta o RH a separar as frases.
 - **Documentos já gravados.** A checagem roda na publicação. O que entrou antes dela só tem a checagem de saída.
 - **Pergunta pessoal sem as palavras esperadas.** A detecção usa "eu", "meu" e "minha". Fora delas, o colaborador não recebe dado pessoal, porque o sistema de RH só é consultado quando a pergunta é reconhecida como pessoal.
 - **Publicação durante uma pergunta.** A resposta em andamento pode ir para o cache com a base anterior.

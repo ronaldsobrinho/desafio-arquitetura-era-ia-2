@@ -51,6 +51,11 @@ def chunk(title: str, content: str) -> list[str]:
     return chunks
 
 
+def indexable(title: str, content: str) -> list[str]:
+    """Os trechos do documento exatamente como vão para o índice."""
+    return chunk(title, guard.strip_comments(content))
+
+
 def upsert_document(tenant_id: str, doc_id: str, title: str, content: str) -> None:
     with db.connect() as conn:
         conn.execute(
@@ -93,7 +98,7 @@ def reindex(tenant_id: str) -> dict:
         if indexed.get(doc_id) == doc_hash:
             summary["unchanged"].append(doc_id)
             continue
-        pieces = chunk(title, guard.strip_comments(content))
+        pieces = indexable(title, content)
         vectors = llm.embed(pieces) if pieces else []
         rows += [(tenant_id, doc_id, doc_hash, ordinal, title, text, db.vector_literal(vector))
                  for ordinal, (text, vector) in enumerate(zip(pieces, vectors))]

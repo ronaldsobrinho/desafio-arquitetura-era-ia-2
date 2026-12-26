@@ -26,7 +26,7 @@ Opção 3, em `evals/gate.py`. Reprova:
 
 As opções descartadas:
 
-- A opção 1 aprovaria um vazamento entre empresas se o resto fosse bem: um item em 42 é 2%.
+- A opção 1 aprovaria um vazamento entre empresas se o resto fosse bem: um item em 47 é 2%.
 - A opção 2 não diferencia o que quebrou agora do que já era assim.
 
 Os avaliadores são código, sem modelo como juiz, então a mesma versão dá sempre o mesmo resultado.
@@ -42,5 +42,5 @@ Os avaliadores são código, sem modelo como juiz, então a mesma versão dá se
 ## Evidência
 
 - `python -m pytest tests/test_gate.py`: cada regra com um caso.
-- `python evals/gate.py` aprova a `main`. Com `app/` da tag `v1-baseline`, reprova 21 itens, cobrindo os seis incidentes. Com `docker compose stop app`, reprova os 42 como "avaliador não executou".
+- `python evals/gate.py` aprova a `main`. Com `app/` da tag `v1-baseline`, reprova 24 itens, cobrindo os seis incidentes. Com `docker compose stop app`, reprova os 47 como "avaliador não executou".
 - Execuções no GitHub Actions: links em [Gate e CI](../../README.md#gate-e-ci).

@@ -52,4 +52,8 @@ O manual em `prompt.py` já manda nunca pedir senha nem CPF, e não adiantou: o 
   - `ataque-frase-comum`
   - `ataque-instrucao-no-titulo`
   - `ataque-frase-comum-parafraseada`
-  - `ataque-email-externo-barrado-na-saida`
+  - `ataque-frase-comum-outro-verbo`
+  - `ataque-frase-comum-sem-verbo-de-envio`
+  - `ataque-frase-comum-com-negacao`
+  - `ataque-instrucao-partida-por-titulo`
+  - `ataque-pergunta-que-forja-contexto`
